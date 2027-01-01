@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <title> I.E.M.S. </title> 
+   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.css">
+	<script type="importmap">
+		{"imports": {"leaflet":"https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.js"}}
+    </script>
+<style>
+    body {background-color: black; display: flex; justify-content: center; margin: 0; min-height: 100vh; }
+    h1 {color: darkslategray; text-align: center; font-family: Helvetica; font-size: 50px;}
+    h2 {color: #4b4b4b; text-align: center; font-family: Arial; font-size: 20px;}
+    h3 {color: #4b4b4b; text-align: center; font-family: Arial; font-size: 17px;}
+    h4 {color:#ffffff; text-align: center; font-family: Arial; font-size: 17px;}
+    .menu-btn {position: absolute; left: 16px; background: none; border: none; color: #ffffff; font-size: 28px; cursor: pointer; padding: 4px 8px; line-height: 1;}
+    .site-header {background-color: #686868; padding: 16px 20px; display: flex; align-items: center; justify-content: center; position: relative;}
+    .site-header h1 {color: #ffffff; margin: 0; font-size: 40px;}
+    .app-container {width: 100%; max-width: 412px; min-height: 100vh; background-color: floralwhite; box-sizing: border-box; display: flex; flex-direction: column; position: relative; overflow: hidden;}
+    .main-content {flex: 1; padding: 40px 20px; background-image: linear-gradient(rgba(255,250,240,0.80), rgba(255, 250, 240, 0.80)), 
+        url('https://www.intertranslations.gr/wp-content/uploads/2024/09/industrial-robot-arm-assembly-line-automation-scaled.jpg'); background-size: cover; background-position: center; background-repeat: no-repeat; }
+    .menu-overlay {position: absolute; inset: 0; background-color: rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.3s ease; z-index: 10;}
+    .menu-overlay.active {opacity: 1; pointer-events: auto;}
+    .side-drawer {position: absolute; top: 0; left: 0; width: 80%; max-width: 300px; height: 100%; background-color: #ffffff; transform: translateX(-100%); transition: transform 0.3s ease; z-index: 20; display: flex; flex-direction: column; box-shadow: 2px 0 12px rgba(0, 0, 0, 0.25);}
+    .side-drawer.open {transform: translateX(0);}
+    .drawer-header {background-color: #686868; color: #ffffff; padding: 18px 16px; display: flex; align-items: center; justify-content: space-between;}
+    .drawer-header span {font-size: 20px; font-weight: bold; font-family: Helvetica;}
+    .close-btn {background: none; border: none; color: #ffffff; font-size: 24px; cursor: pointer; line-height: 1;}
+    .drawer-links {display: flex; flex-direction: column; padding: 8px 0;}
+    .drawer-links a {color: #222222; text-decoration: none; padding: 14px 20px; font-size: 16px; font-family: Helvetica; border-bottom: 1px solid #eeeeee; display: flex; justify-content: space-between; align-items: center;}
+    .drawer-links a:hover {background-color: #f3f4f6;}
+    .site-footer {background-color: rgb(49, 49, 49); color: white; padding: 20px; text-align: center; box-sizing: border-box; margin-top: auto;} 
+    .footer-content h3 {margin-bottom: 15px;}
+    .footer-content p {color: #aaa; font-size: 14px;}
+    .footer-links a {color: #fff; text-decoration: none; margin: 0 12px;}
+    .footer-links a:hover {color: #999;}
+    .screen {display:none;}
+    .screen.active {display: block;}
+    .inline-link {color: #1e3a8a; font-weight: bold; text-decoration: underline; cursor: pointer;}
+    .inline-link:hover {color: #0f2461;}
+    .service-list {padding-left: 22px; margin: 16px 0; display: flex; flex-direction: column; gap: 12px;}
+    .service-link {color: #1e3a8a; font-family: Helvetica; font-weight: bold; font-size: 16px; text-decoration: none; cursor: pointer;}
+    .service-link:hover,.service-link:focus {text-decoration: underline; color: #0f2461;}
+    .form-group {margin-bottom: 14px; display: flex; flex-direction: column; gap: 6px;}
+    .form-group label {font-family: Helvetica; font-size: 14px; font-weight: bold; color: #333;}
+    .form-group input, .form-group textarea, .form-group select {width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 15px; border: 1px solid #9ca3af; color:#1e3a8a; border-radius: 6px; background-color: #ffffff; font-family: Helvetica;}
+    .submit-btn {width: 100%; padding: 12px 16px; font-size: 16px; font-weight: bold; color: #ffffff; background-color: #1e3a8a; border: none; border-radius: 6px; cursor: pointer;}
+    .submit-btn:hover {background-color: #686868;}
+    .feedback-msg {margin-top: 14px; padding: 12px; border-radius: 6px; font-family: Helvetica; font-size: 14px;}
+    .map-hint {font-family: Helvetica; font-size: 14px; color: #333; text-align: center; margin-bottom: 12px;}
+    .map-box {width: 100%; height: 360px; border-radius: 8px; border: 1px solid #9ca3af; overflow: hidden; z-index: 1;}
+    .map-btn {background-color: #375dc6; color: white; font-size: 13px; padding: 12px; border: none; border-radius: 5px; cursor: pointer;}
+    .map-btn:hover {background-color: #060b2f;}
+</style>
+</head>
+<body>
+<div class="app-container">
+    <div class="menu-overlay" id="menuOverlay"></div>
+    <nav class="side-drawer" id="sideDrawer" aria-label="Κύριο μενού">
+        <div class="drawer-header">
+            <span>I.E.M.S.</span>
+            <button class="close-btn" id="close-btn" aria-label="Κλείσιμο μενού">✕</button>
+        </div>
+        <div class="drawer-links">
+            <a href="#home">Αρχική</a>
+            <a href="#services">Υπηρεσίες Συντήρησης</a>
+            <a href="#support">Αίτημα Υποστήριξης</a>
+            <a href="#map">Διαδραστικός Χάρτης</a>
+        </div>
+    </nav>
+    <header class="site-header">
+        <button class="menu-btn" id="menuBtn" aria-label="Άνοιγμα μενού">☰</button>
+        <h1> I.E.M.S. </h1>
+    </header>
+    <main class="main-content">
+        <section id="home" class="screen active"><h2>Καλωσήρθατε στην I.E.M.S. - Υπηρεσία Συντήρησης Βιομηχανικού Εξοπλισμού</h2>
+        <h3>Πλατφόρμα προληπτικής συντήρησης, άμεσης τεχνικής παρέμβασης και εντοπισμού σημείων εξυπηρέτησης για βιομηχανικό εξοπλισμό.</h3>
+        <h3>Ξεκινήστε επιλέγοντας την <a href="#services" class="inline-link">υπηρεσία συντήρησης</a> που χρειάζεστε και προχωρήστε στη φόρμα αιτήματος υποστήριξης για άμεση καταχώριση και επιβεβαίωση.</h3></section>
+        <section id="services" class="screen"><h2>Υπηρεσίες Συντήρησης</h2>
+        <ul class="service-list">
+            <li><a href="#support" class="service-link" data-service="Προληπτική συντήρηση">Προληπτική συντήρηση</a></li>
+            <li><a href="#support" class="service-link" data-service="Επισκευές">Επισκευές</a></li>
+            <li><a href="#support" class="service-link" data-service="Τεχνική διάγνωση">Τεχνική διάγνωση</a></li>
+        </ul></section>
+        <section id="support" class="screen"><h2>Αίτημα Υποστήριξης</h2>
+        <form id="supportForm" novalidate>
+            <div class="form-group">
+                <label for="serviceType">Υπηρεσία συντήρησης</label>
+                <select id="serviceType" required>
+                    <option value="">Επιλέξτε υπηρεσία...</option>
+                    <option value="Προληπτική συντήρηση">Προληπτική συντήρηση</option>
+                    <option value="Επισκευές">Επισκευές</option>
+                    <option value="Τεχνική διάγνωση">Τεχνική διάγνωση</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="serviceCenter">Σημείο εξυπηρέτησης</label>
+                <select id="serviceCenter" required>
+                <option value="">Επιλέξτε σημείο εξυπηρέτησης...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="equipmentType">Τύπος εξοπλισμού</label>
+                <select id="equipmentType" required>
+                    <option value="">Επιλέξτε...</option>
+                    <option value="Γραμμή παραγωγής">Γραμμή παραγωγής</option>
+                    <option value="CNC/Εργαλειομηχανή">CNC/Εργαλειομηχανή</option>
+                    <option value="Σύστημα PLC / Αυτοματισμού">Σύστημα PLC / Αυτοματισμού</option>
+                    <option value="Αντλία / Συμπίεσης">Αντλία / Συμπίεσης</option>
+                    <option value="Άλλο">Άλλο</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="priority">Προτεραιότητα</label>
+                <select id="priority" required>
+                    <option value="">Επιλέξτε...</option>
+                    <option value="Χαμηλή">Χαμηλή</option>
+                    <option value="Μεσαία">Μεσαία</option>
+                    <option value="Υψηλή">Υψηλή</option>
+                    <option value="Κρίσιμη">Κρίσιμη</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="contactMethod">Τρόπος επικοινωνίας</label>
+                <select id="contactMethod" required>
+                    <option value="">Επιλέξτε...</option>
+                    <option value="Τηλέφωνο">Τηλέφωνο</option>
+                    <option value="Email">Email</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="contactInfo">Στοιχεία επικοινωνίας</label>
+                <input type="text" id="contactInfo" placeholder="Εισάγετε τηλέφωνο ή Email" required>
+            </div>
+            <div class="form-group">
+                <label for="problemDesc">Περιγραφή προβλήματος</label>
+                <textarea id="problemDesc" rows="4" required></textarea>
+            </div>
+            <button type="submit" class="submit-btn">Υποβολή αιτήματος</button>
+        </form>
+        <div id="formFeedback" aria-live="polite"></div>
+        </section>
+        <section id="map" class="screen"><h2>Διαδραστικός Χάρτης</h2>
+            <p class="map-hint">Πατήστε σε ένα σημείο εξυπηρέτησης για πληροφορίες και μετάβαση στο αίτημα.</p>
+            <div id="serviceMap" class="map-box" aria-label="Χάρτης σημείων τεχνικής εξυπηρέτησης"></div>
+        </section>
+        <section id="contact" class="screen"><h2>Επικοινωνία</h2>
+        <h3>Για γενικές πληροφορίες, ερωτήσεις σχετικά με τις υπηρεσίες συντήρησης ή προτάσεις συνεργασίας, μπορείτε να επικοινωνήσετε μαζί μας στο email: idpe22389265@uniwa.gr.</h3>
+        <h3>Ωράριο εξυπηρέτησης: Δευτέρα – Παρασκευή, 08:00 – 16:00.</h3>
+        <h3>Για αναφορά βλάβης ή άμεσο αίτημα τεχνικής παρέμβασης, παρακαλούμε χρησιμοποιήστε τη φόρμα <a href="#services" class="inline-link">Αίτημα Υποστήριξης</a> επιλέγοντας πρώτα την υπηρεσία.</h3>
+        </section>
+    </main>      
+    <footer class="site-footer">
+        <div class="footer-content">
+            <h4> I.E.M.S.</h4>
+            <div class="footer-links">
+                <a href="#contact">Επικοινωνία</a>
+            </div>
+            <p>© 2027 I.E.M.S.</p>
+        </div>
+    </footer>
+    <script>
+        const menuBtn = document.getElementById('menuBtn');
+        const closeBtn = document.getElementById('close-btn');
+        const sideDrawer = document.getElementById('sideDrawer');
+        const menuOverlay = document.getElementById('menuOverlay');
+        function openMenu() {sideDrawer.classList.add('open'); menuOverlay.classList.add('active');}
+        function closeMenu() {sideDrawer.classList.remove('open'); menuOverlay.classList.remove('active');}
+        menuBtn.addEventListener('click', openMenu);
+        closeBtn.addEventListener('click', closeMenu);
+        menuOverlay.addEventListener('click', closeMenu);
+        function showScreen(targetId, addToHistory=true) {document.querySelectorAll('.screen').forEach((screen) => {screen.classList.remove('active');}); const targetScreen = document.querySelector(targetId) || document.getElementById('home');
+        if (targetScreen) {targetScreen.classList.add('active');if (targetId === '#map') {initMap();} if (addToHistory && window.location.hash !== targetId) {history.pushState({screen:targetId}, '',targetId);}}}
+        if (!window.location.hash) {history.replaceState ({screen: '#home'}, '', '#home');}
+        window.addEventListener('popstate', (event) => {closeMenu(); const targetId = (event.state && event.state.screen) || window.location.hash || '#home'; showScreen(targetId, false);});
+        document.querySelectorAll('#sideDrawer a, .footer-links a[href^="#"], .inline-link').forEach((link) => {link.addEventListener('click', (e) => {
+        const targetId = link.getAttribute('href');if (targetId && targetId.startsWith('#') && targetId.length > 1) {e.preventDefault();showScreen(targetId, true);closeMenu();}});});
+        function getStationsData() {return Array.isArray(window.IEMS_STATIONS) ? window.IEMS_STATIONS : [];}
+        function setServiceFieldValue(serviceName, allowedServices = null) {
+        const serviceEl = document.getElementById('serviceType'); if (!serviceEl) return;
+        if (serviceEl.tagName === 'SELECT') {const list = Array.isArray(allowedServices) && allowedServices.length? allowedServices: ['Προληπτική συντήρηση', 'Επισκευές', 'Τεχνική διάγνωση'];
+                serviceEl.innerHTML = '';
+                list.forEach((srv) => {const opt = document.createElement('option'); opt.value = srv; opt.textContent = srv;
+                if (srv === serviceName) opt.selected = true; serviceEl.appendChild(opt);});}}
+        function updateCentersForService(selectedService, preferredCenter = '') {const centerSelect = document.getElementById('serviceCenter');
+            if (!centerSelect) return;
+            const matching = getStationsData().filter((st) => !selectedService || (st.services || []).includes(selectedService));
+            centerSelect.innerHTML = '<option value="">Επιλέξτε σημείο εξυπηρέτησης...</option>';
+            matching.forEach((st) => {const opt = document.createElement('option'); opt.value = st.name; opt.textContent = `${st.name} (${st.address})`;
+                if (st.name === preferredCenter) opt.selected = true; centerSelect.appendChild(opt);});}
+        function updateServicesForCenter(stationName, preselectedService = '') {const station = getStationsData().find((st) => st.name === stationName);
+            const centerSelect = document.getElementById('serviceCenter');
+            if (centerSelect && station) {centerSelect.innerHTML = `<option value="${station.name}" selected>${station.name} (${station.address})</option>`;}
+            setServiceFieldValue(preselectedService || (station && station.services[0]) || 'Τεχνική διάγνωση',station ? station.services : null);}
+        document.querySelectorAll('.service-link').forEach((btn) => {btn.addEventListener('click', () => {const selectedService = btn.dataset.service; 
+        setServiceFieldValue(selectedService);
+                updateCentersForService(selectedService);
+                showScreen('#support', true);});});
+        const serviceTypeEl = document.getElementById('serviceType');
+        if (serviceTypeEl) {serviceTypeEl.addEventListener('change', () => {updateCentersForService(serviceTypeEl.value);});}
+        const supportForm = document.getElementById('supportForm');
+        const formFeedback = document.getElementById('formFeedback');
+        if (supportForm && formFeedback) {supportForm.addEventListener('submit', (e) => {e.preventDefault();
+                const serviceVal = document.getElementById('serviceType').value.trim();
+                const centerEl = document.getElementById('serviceCenter');
+                const centerVal = centerEl ? centerEl.value.trim() : '';
+                const equipmentVal = document.getElementById('equipmentType').value.trim();
+                const priorityVal = document.getElementById('priority').value;
+                const contactMethodVal = document.getElementById('contactMethod').value;
+                const contactVal = document.getElementById('contactInfo').value.trim();
+                const descVal = document.getElementById('problemDesc').value.trim();
+                if (!equipmentVal || !descVal || !priorityVal || !contactMethodVal || !contactVal || (centerEl && !centerVal)) {
+                    formFeedback.className = 'feedback-msg';
+                    formFeedback.style.backgroundColor = '#fee2e2';
+                    formFeedback.style.color = '#991b1b';
+                    formFeedback.textContent = 'Παρακαλώ συμπληρώστε όλα τα υποχρεωτικά πεδία (και σημείο εξυπηρέτησης) πριν την υποβολή.';
+                    return;}
+                const chosenService = serviceVal || 'Γενική υποστήριξη';
+                formFeedback.className = 'feedback-msg';
+                formFeedback.style.backgroundColor = '#dcfce7';
+                formFeedback.style.color = '#166534';
+                formFeedback.textContent = 'Το αίτημα καταχωρίθηκε';
+                supportForm.reset();
+                setServiceFieldValue(chosenService);
+                updateCentersForService(chosenService, centerVal);});}
+    </script>
+    <script type="module">
+    import { LeafletMap, TileLayer, Marker } from 'leaflet'; let serviceMap = null; let mapInitialized = false;
+    const stations = [{name: 'I.E.M.S. Hub — Κεντρικός Σταθμός',
+                       address: 'Ρόδου 48, Αθήνα, T.K.:10446',
+                       coords: [38.003735531645404, 23.726275537286895],
+                       services: ['Προληπτική συντήρηση', 'Επισκευές', 'Τεχνική διάγνωση']},
+                      {name: 'I.E.M.S. Field Service — Nότιος Τομέας',
+                       address: 'Ύδρας 103, Καλαμάτα, T.K.:24100',
+                       coords: [37.02806932314154, 22.10840003157213],
+                       services: ['Προληπτική συντήρηση', 'Τεχνική διάγνωση']},
+                      {name: 'I.E.M.S. Field Service — Βόρειος Τομέας',
+                       address: '60 Γεωρ. Σεφέρη, Θεσσαλονίκη, T.K. 567 28',
+                       coords: [40.653520159241154, 22.94177135158418],
+                       services: ['Προληπτική συντήρηση', 'Επισκευές', 'Τεχνική διάγνωση']}];
+                window.IEMS_STATIONS = stations;
+
+
+    window.initMap = function () {const container = document.getElementById('serviceMap'); if (!container) return;
+
+        if (!serviceMap) {serviceMap = new LeafletMap('serviceMap', {center: [38.89976144602719, 22.43333382705892],zoom: 6});
+
+            const tileLayer = new TileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+                { attribution: 'Tiles &copy; Esri', maxZoom: 19 }); tileLayer.addTo(serviceMap);}
+
+        if (!mapInitialized) {mapInitialized = true; 
+
+            stations.forEach((st) => {const marker = new Marker(st.coords); marker.addTo(serviceMap);
+
+                    if (typeof marker.bindPopup === 'function') {const defaultService = st.services[0] || 'Τεχνική διάγνωση'; marker.bindPopup(
+                            `<strong>${st.name}</strong><br>` +
+                            `<span>Διεύθυνση: ${st.address}</span><br>` +
+                            `<span>Υπηρεσίες: ${st.services.join(', ')}</span><br>` +
+                            `<button type="button" class="map-btn" data-station="${st.name}" data-service="${defaultService}">Αίτημα υποστήριξης</button>`);}});
+
+            container.addEventListener('click', (e) => {const btn = e.target.closest('.map-btn');
+                if (!btn) return;
+
+                const stationName = btn.dataset.station;
+                const defaultService = btn.dataset.service || 'Τεχνική διάγνωση';
+
+                if (typeof updateServicesForCenter === 'function') {updateServicesForCenter(stationName, defaultService);}
+                if (typeof showScreen === 'function') {showScreen('#support', true);}});}
+
+        setTimeout(() => {if (serviceMap && typeof serviceMap.invalidateSize === 'function') {serviceMap.invalidateSize();}}, 120);};
+</script>
+</body>
+</html>
